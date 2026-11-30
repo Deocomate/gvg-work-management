@@ -1,6 +1,7 @@
 // Màn hình "Lịch làm việc" (/today) và "Chấm công" (/calendar). Chỉ đọc dữ liệu; thao tác thật nằm ở module tasks.
 import { BRANDS, NO_BRAND, brandInfo, parseBrandFilter } from '#lib/brands.js';
 import { addDays, addMonths, todayISO, weekDays } from '#lib/dates.js';
+import { givenName } from '#lib/text.js';
 import * as planBoard from '#modules/plan/plan.board.js';
 import * as website from '#modules/website/website.service.js';
 import { staffOptions } from '#modules/staff/staff.service.js';
@@ -24,8 +25,8 @@ const TASK_KINDS = {
 export const taskKind = (task) => TASK_KINDS[service.taskKindKey(task)];
 // Tên việc trên thẻ tuần: bỏ tiền tố "🎬 Quay: " / "📤 Đăng: " / "Kịch bản: " … vì đã có nhãn loại việc
 const shortTitle = (title) => String(title || '').replace(/^[^\p{L}]*(Quay|Đăng|Dựng|Kịch bản|Up website)\s*:\s*/iu, '');
-// "Nguyễn Thị Hoa, Lê Văn Nam" → "Hoa, Nam" (tên gọi = chữ cuối)
-const givenNames = (names) => String(names || '').split(',').map((n) => n.replace(/\(xong\)/, '').trim().split(/\s+/).pop()).filter(Boolean).join(', ');
+// "Nguyễn Thị Hoa, Nhài Phạm, Minh Long" → "Hoa, Nhài, Long" (tên gọi: #lib/text.js givenName)
+const givenNames = (names) => String(names || '').split(',').map((n) => givenName(n.replace(/\(xong\)/, ''))).filter(Boolean).join(', ');
 const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const OVERDUE_VISIBLE = 3; // số việc tồn hiện sẵn, còn lại gập lại
 
