@@ -25,6 +25,16 @@ export async function getTask(id) {
   return task;
 }
 
+// Xem chi tiết: quản lý xem mọi việc; nhân viên chỉ xem việc giao cho mình hoặc mình tạo (như trên lịch).
+export const canView = (user, task) => isManager(user) || task.assignee_id === user.id || task.created_by === user.id;
+
+/** Lấy việc để xem chi tiết (popup trên lịch tuần) — 404 nếu không được xem, để không lộ việc của người khác. */
+export async function getViewableTask(id, user) {
+  const task = await getTask(id);
+  if (!canView(user, task)) throw notFound('Không tìm thấy công việc này.');
+  return task;
+}
+
 /** Lấy việc để sửa/xoá — 403 nếu không có quyền. */
 export async function getEditableTask(id, user) {
   const task = await getTask(id);

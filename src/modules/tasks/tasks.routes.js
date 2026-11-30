@@ -8,6 +8,7 @@ router.param('id', numericId);
 
 router.get('/new', controller.newForm);
 router.post('/', controller.create);
+router.get('/:id', controller.show); // xem chi tiết (?modal=1 = popup khi bấm thẻ việc trên lịch tuần)
 router.get('/:id/edit', controller.editForm);
 router.post('/:id', controller.update);
 router.post('/:id/delete', controller.destroy);

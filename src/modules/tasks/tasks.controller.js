@@ -1,6 +1,6 @@
 // Thêm/sửa/xoá việc và đổi trạng thái nhanh. Không chứa SQL hay quy tắc quyền.
 import { formatDayVN, isISODate, todayISO, weekdayOf } from '#lib/dates.js';
-import { NO_BRAND, parseBrandFilter } from '#lib/brands.js';
+import { NO_BRAND, brandInfo, parseBrandFilter } from '#lib/brands.js';
 import { safeBack } from '#lib/redirect.js';
 import { staffOptions } from '#modules/staff/staff.service.js';
 import {
@@ -68,6 +68,33 @@ export async function create(req, res) {
   const when = days > 1 ? `${who ? ',' : ' cho'} ${days} ngày` : ` ngày ${formatDayVN(date)}`;
   req.flash('success', `Đã ${who || days > 1 ? 'giao' : 'thêm'} “${title}”${who}${when}.`);
   res.redirect(safeBack(req.body.back, dayUrl(date)));
+}
+
+const STATUS_INFO = Object.fromEntries(TASK_STATUSES.map((s) => [s.value, s]));
+
+/**
+ * Xem chi tiết một việc. ?modal=1 -> chỉ trả khung thẻ (không layout) để chèn vào popup khi bấm thẻ việc
+ * trên lịch tuần (public/js/plan-detail.js). Việc lấy từ Plan thì lịch tuần mở popup của Plan, không qua đây.
+ */
+export async function show(req, res) {
+  const task = await service.getViewableTask(req.params.id, req.user);
+  const modal = Boolean(req.query.modal);
+  res.render('tasks/show', {
+    ...(modal && { layout: false }),
+    modal,
+    title: task.title,
+    task: {
+      ...task,
+      statusInfo: STATUS_INFO[task.status],
+      brandInfo: brandInfo(task.brand),
+      isHigh: task.priority === 'high',
+      isLate: task.status !== 'done' && task.date < todayISO(),
+      linkList: service.taskLinks(task),
+      canEdit: service.canEdit(req.user, task),
+      canStatus: service.canChangeStatus(req.user, task),
+    },
+    back: safeBack(req.query.back, dayUrl(task.date)),
+  });
 }
 
 export async function editForm(req, res) {

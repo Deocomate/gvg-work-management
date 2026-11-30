@@ -1,5 +1,5 @@
-// Popup xem chi tiết nội dung Plan (views/plan/show.hbs).
-// Bấm <a data-plan-detail href="/plan/:id?back=…"> -> tải thẻ (?modal=1) vào <dialog id="plan-dialog">.
+// Popup xem chi tiết nội dung Plan (views/plan/show.hbs) và chi tiết việc (views/tasks/show.hbs — thẻ việc trên lịch tuần).
+// Bấm <a data-plan-detail href="/plan/:id?back=…"> (hoặc /tasks/:id) -> tải thẻ (?modal=1) vào <dialog id="plan-dialog">.
 // Không tải được thì mở trang chi tiết như link thường.
 // Sửa nhanh (partials/plan/quick.hbs): bấm vào một mục -> hiện ô sửa ngay tại chỗ, Lưu gửi bằng fetch
 // rồi tải lại thẻ. Đóng popup sau khi đã sửa -> tải lại trang bên dưới để lịch/bảng hiện dữ liệu mới.

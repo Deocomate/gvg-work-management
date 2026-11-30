@@ -358,3 +358,37 @@ test('quản lý xem cả nhóm: việc làm chung gộp một mục; phiếu c�
   const sheet = (await admin.get(`/today/sheet?date=${day}`)).text;
   assert.equal(sheet.match(/<strong>Chụp ảnh sản phẩm<\/strong>/g).length, 2);
 });
+
+test('bấm thẻ việc trên lịch tuần -> popup xem trước (/tasks/:id?modal=1); chỉ người được xem mới xem được', async () => {
+  await assign(admin, { title: 'Chụp ảnh key xưởng', assignee_id: lanId, note: 'Cận dòng men', links: 'https://example.com/brief' });
+  const id = await taskIdOn(lan, '/today', 'Chụp ảnh key xưởng');
+
+  // Thẻ trên lịch tuần trỏ tới popup, không còn nhảy xuống chi tiết ngày
+  const page = (await lan.get('/today')).text;
+  assert.match(page, new RegExp(`href="/tasks/${id}\\?back=[^"]*" data-plan-detail class="wk-title"`));
+  assert.match(page, /<dialog id="plan-dialog"/);
+  assert.match(page, /\/js\/plan-detail\.js/);
+
+  // Popup: chỉ khung thẻ, không layout; đủ ghi chú, link, nút Xong
+  const modal = await lan.get(`/tasks/${id}?modal=1&back=%2Ftoday`);
+  assert.equal(modal.status, 200);
+  assert.doesNotMatch(modal.text, /<html/);
+  assert.match(modal.text, /data-dialog-close/);
+  assert.match(modal.text, /Chụp ảnh key xưởng/);
+  assert.match(modal.text, /Cận dòng men/);
+  assert.match(modal.text, /https:\/\/example\.com\/brief/);
+  assert.match(modal.text, new RegExp(`action="/tasks/${id}/status"`));
+  assert.match(modal.text, /name="back" value="\/today"/);
+
+  // Mở trực tiếp: trang đầy đủ có nút quay lại
+  const full = await admin.get(`/tasks/${id}`);
+  assert.equal(full.status, 200);
+  assert.match(full.text, /<html/);
+  assert.match(full.text, /← Quay lại/);
+
+  // Nhân viên khác không xem được việc của Lan
+  const { agent: minh } = await setup();
+  await loginAs(minh, { email: 'minh@test.local', password: 'mat-khau-123' });
+  assert.equal((await minh.get(`/tasks/${id}?modal=1`)).status, 404);
+  assert.equal((await lan.get('/tasks/999999')).status, 404);
+});

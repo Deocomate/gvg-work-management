@@ -205,6 +205,10 @@ test('đồng bộ sang lịch làm việc: người phụ trách có việc Qua
   assert.match(shootDay, /Đèn, chân máy/);
   assert.match(shootDay, /docs\.google\.com\/document\/d\/abc/);
   assert.match(shootDay, />Plan</);
+  // Bấm thẻ việc Quay trên lịch tuần -> popup chi tiết nội dung Plan
+  const planId = shootDay.match(/href="\/plan\/(\d+)\?back=[^"]*" data-plan-detail class="wk-title"/)?.[1];
+  assert.ok(planId, 'thẻ việc từ Plan mở popup Plan');
+  assert.match((await nam.get(`/plan/${planId}?modal=1`)).text, /Mở lò vẽ vàng/);
   // Việc từ Plan mang brand của nội dung -> lọc brand ở trang chủ được
   assert.doesNotMatch(shootDay, /Brand: /);
   // "Xem ở Plan" mở trang xem chi tiết, không mở thẳng form sửa

@@ -116,8 +116,6 @@
 </div>
 {{/if}}
 
-{{#if (or board web)}}
-{{!-- Bấm tên nội dung -> popup chi tiết Plan --}}
-<dialog id="plan-dialog" class="customer-dialog" aria-label="Chi tiết nội dung"></dialog>
+{{!-- Bấm tên nội dung / thẻ việc trên lịch tuần -> popup xem trước (chi tiết Plan hoặc chi tiết việc) --}}
+<dialog id="plan-dialog" class="customer-dialog" aria-label="Xem chi tiết"></dialog>
 <script src="/js/plan-detail.js?v={{@root.assetVersion}}" defer></script>
-{{/if}}

@@ -1,0 +1,23 @@
+{{!--
+  Xem chi tiết một việc (dùng lại thẻ việc của chi tiết ngày: partials/schedule/task-item.hbs). Hai cách mở:
+  - Popup khi bấm thẻ việc trên lịch tuần (Lịch làm việc): ?modal=1, không layout, chèn vào <dialog id="plan-dialog">
+    (public/js/plan-detail.js). Khung .plan-detail giống popup chi tiết nội dung Plan.
+  - Trang riêng /tasks/:id (tắt JS hoặc mở link trực tiếp).
+--}}
+{{#unless modal}}
+  {{#> page-header title="Chi tiết công việc"}}
+    <a href="{{back}}" class="btn-secondary">← Quay lại</a>
+  {{/page-header}}
+{{/unless}}
+
+<article class="plan-detail">
+  {{#if modal}}
+    <header class="flex items-center justify-between gap-3">
+      <h2 class="text-base font-semibold text-ink">Chi tiết công việc</h2>
+      <button type="button" class="btn-ghost btn-sm shrink-0" data-dialog-close aria-label="Đóng">✕</button>
+    </header>
+  {{/if}}
+  <ul>
+    {{> schedule/task-item task back=back showAssignee=true showDate=true}}
+  </ul>
+</article>
