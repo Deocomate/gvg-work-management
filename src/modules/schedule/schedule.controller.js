@@ -94,7 +94,7 @@ export async function today(req, res) {
   if (planBoard.isBoardTab(viewer.tab.value)) return boardTab(req, res, viewer, date);
   const [day, week] = await Promise.all([
     service.getDay({ date, assigneeId: viewer.assigneeId, brand: viewer.brand, kind: viewer.tab.kind }),
-    service.getWeek({ date, assigneeId: viewer.assigneeId, brand: viewer.brand, kind: viewer.tab.kind }),
+    service.getWeek({ date, assigneeId: viewer.assigneeId, brand: viewer.brand, kind: viewer.tab.kind, onePerContent: true }),
   ]);
   const withRights = decorate(req.user);
   const overdue = day.overdue.map((t) => ({ ...withRights(t), shortDate: ddmm(t.date) }));

@@ -159,11 +159,15 @@ export async function getWeekSheet({ date }) {
   };
 }
 
-/** 7 ngày (T2–CN) của tuần chứa `date`, mỗi ngày kèm danh sách việc — dải lịch tuần trên trang "Hôm nay". */
-export async function getWeek({ date, assigneeId, brand = '', kind = '' }) {
+/**
+ * 7 ngày (T2–CN) của tuần chứa `date`, mỗi ngày kèm danh sách việc — dải lịch tuần trên trang "Hôm nay".
+ * onePerContent: lịch tuần tab "Tất cả việc" — mỗi nội dung Plan một thẻ ở ngày đăng (không tách Quay / Đăng);
+ * chi tiết ngày bên dưới vẫn liệt kê việc Quay để người quay tick xong.
+ */
+export async function getWeek({ date, assigneeId, brand = '', kind = '', onePerContent = false }) {
   const days = weekDays(date);
   const today = todayISO();
-  const tasks = byKind(kind)(await tasksRepo.listForRange({ from: days[0], to: days[6], assigneeId, brand }));
+  const tasks = byKind(kind)(await tasksRepo.listForRange({ from: days[0], to: days[6], assigneeId, brand, onePerContent }));
   const list = assigneeId ? tasks : mergeGroups(tasks);
 
   return {

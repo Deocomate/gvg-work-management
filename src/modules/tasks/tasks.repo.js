@@ -10,10 +10,18 @@ const SELECT_SQL = `SELECT t.*, u.name AS assignee_name,
 const DAY_ORDER_SQL = `ORDER BY t.start_time IS NOT NULL, t.start_time, t.priority = 'high' DESC, t.id`;
 
 // assigneeId = null -> mọi người; brand = '' -> mọi brand, 'none' -> việc chưa gắn brand.
+// onePerContent: mỗi nội dung Plan chỉ một việc (tab "Tất cả việc") — bỏ việc Quay khi nội dung đó đã có việc Đăng
+// trong cùng phạm vi đang xem (cả nhóm, hoặc đúng người đang xem), để nội dung chỉ hiện ở ngày đăng.
 // Phần SQL là chuỗi cố định, giá trị đi qua args.
-function byAssignee(assigneeId, brand = '') {
+function byAssignee(assigneeId, brand = '', onePerContent = false) {
   const parts = [];
   const args = [];
+  if (onePerContent) {
+    // (? IS NULL OR …): xem cả nhóm thì việc Đăng của ai cũng tính; xem một người thì chỉ việc Đăng của người đó
+    parts.push(`AND NOT (t.plan_kind = 'shoot' AND EXISTS (SELECT 1 FROM tasks pt WHERE pt.plan_id = t.plan_id
+      AND pt.plan_kind = 'post' AND (? IS NULL OR pt.assignee_id = ?)))`);
+    args.push(assigneeId ?? null, assigneeId ?? null);
+  }
   if (assigneeId) {
     parts.push('AND t.assignee_id = ?');
     args.push(assigneeId);
@@ -28,13 +36,13 @@ function byAssignee(assigneeId, brand = '') {
 
 export const findById = (id) => get(`${SELECT_SQL} WHERE t.id = ?`, [id]);
 
-export function listForDay({ date, assigneeId, brand }) {
-  const { assigneeSql, args } = byAssignee(assigneeId, brand);
+export function listForDay({ date, assigneeId, brand, onePerContent }) {
+  const { assigneeSql, args } = byAssignee(assigneeId, brand, onePerContent);
   return all(`${SELECT_SQL} WHERE t.date = ? ${assigneeSql} ${DAY_ORDER_SQL}`, [date, ...args]);
 }
 
-export function listForRange({ from, to, assigneeId, brand }) {
-  const { assigneeSql, args } = byAssignee(assigneeId, brand);
+export function listForRange({ from, to, assigneeId, brand, onePerContent }) {
+  const { assigneeSql, args } = byAssignee(assigneeId, brand, onePerContent);
   return all(
     `${SELECT_SQL} WHERE t.date BETWEEN ? AND ? ${assigneeSql}
      ORDER BY t.date, t.start_time IS NOT NULL, t.start_time, t.id`,
@@ -43,8 +51,8 @@ export function listForRange({ from, to, assigneeId, brand }) {
 }
 
 /** Việc chưa xong của những ngày trước `beforeDate`. */
-export function listOverdue({ beforeDate, assigneeId, brand, limit = 20 }) {
-  const { assigneeSql, args } = byAssignee(assigneeId, brand);
+export function listOverdue({ beforeDate, assigneeId, brand, onePerContent, limit = 20 }) {
+  const { assigneeSql, args } = byAssignee(assigneeId, brand, onePerContent);
   return all(
     `${SELECT_SQL} WHERE t.date < ? AND t.status <> 'done' ${assigneeSql}
      ORDER BY t.date DESC, t.start_time LIMIT ?`,

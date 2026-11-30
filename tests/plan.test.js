@@ -433,7 +433,8 @@ test('nhập từ Google Sheet cũ: chỉ quản lý, khớp tên, lên lịch l
   const moLo = await cardOf(admin, 'Mở lò 1.300°C');
   const moLoDetail = (await admin.get(`/plan/${moLo.id}`)).text;
   assert.match(moLoDetail, /data-plan-script>~35s · quay tại xưởng[\s\S]*FOOTAGE: Quay mới dỡ lò 03\/11/);
-  assert.match((await nhai.get('/today?date=2026-10-26')).text, /🎬 Quay: Video men lam[\s\S]*15:00/);
+  // Ngày đăng ở tuần khác -> lịch tuần không hiện thẻ Quay, nhưng chi tiết ngày quay vẫn có (kèm giờ)
+  assert.match((await nhai.get('/today?date=2026-10-26')).text.split('id="day-tasks"')[1], /15:00[\s\S]*🎬 Quay: Video men lam/);
 
   const count = (await admin.get('/plan?dropped=1')).text.split('data-plan-row').length;
   await postForm(admin, '/plan/import-sheet', {}, { from: '/plan' });
@@ -638,4 +639,28 @@ test('sửa nhanh trong cửa sổ chi tiết: từng mục lưu riêng, giữ c
   assert.equal(plain.status, 302);
   assert.match(plain.headers.location, new RegExp(`^/plan/${id}[?]back=`));
   assert.doesNotMatch((await admin.get(`/plan/${id}`)).text, /Nhớ mang đèn/);
+});
+
+test('lịch tuần "Tất cả việc": mỗi nội dung một thẻ ở ngày đăng; chi tiết ngày quay vẫn có việc Quay', async () => {
+  const namId = await userId('Trần Nam');
+  const maiId = await userId('Lê Mai');
+  await add(admin, { title: 'Một thẻ mỗi nội dung', owner_id: namId, shoot_date: '2027-01-04', post_date: '2027-01-06' });
+  const weekOf = (html) => html.split('aria-label="Lịch việc trong tuần"')[1].split('</section>')[0];
+
+  const page = (await nam.get('/today?date=2027-01-04')).text;
+  const week = weekOf(page);
+  assert.equal(week.match(/>Một thẻ mỗi nội dung<\/a>/g)?.length, 1);
+  assert.match(week, /📤 Đăng: Một thẻ mỗi nội dung/);
+  assert.doesNotMatch(week, /🎬 Quay: Một thẻ mỗi nội dung/);
+  // Chi tiết ngày quay (bên dưới lịch tuần) vẫn có việc Quay để tick xong
+  assert.match(page.split('id="day-tasks"')[1], /🎬 Quay: Một thẻ mỗi nội dung/);
+  // Quản lý xem cả nhóm: cũng chỉ một thẻ
+  assert.doesNotMatch(weekOf((await admin.get('/today?date=2027-01-04&user=all')).text), /🎬 Quay: Một thẻ mỗi nội dung/);
+
+  // Người quay khác người đăng: người quay vẫn thấy thẻ Quay trên lịch của mình
+  await add(admin, { title: 'Quay hộ người khác', owner_id: namId, shooter_id: maiId, shoot_date: '2027-01-05', post_date: '2027-01-07' });
+  assert.match(weekOf((await mai.get('/today?date=2027-01-05')).text), /🎬 Quay: Quay hộ người khác/);
+  const all = weekOf((await admin.get('/today?date=2027-01-05&user=all')).text);
+  assert.doesNotMatch(all, /🎬 Quay: Quay hộ người khác/);
+  assert.match(all, /📤 Đăng: Quay hộ người khác/);
 });
