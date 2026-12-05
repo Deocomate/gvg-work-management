@@ -65,22 +65,17 @@ const withBadge = (row) => ({ ...row, badge: brandInfo(row.brand)?.badge ?? 'bad
 // Việc Up website (tên bắt đầu "Up website…") tách riêng khỏi việc video/nội dung.
 const isWebTask = (title) => /^[^\p{L}]*(up\s+)?web(site)?\b/iu.test(String(title || ''));
 
-/** Chia kế hoạch tuần tới theo brand, trong mỗi brand tách Video và Website (bỏ nhóm rỗng). */
+/** Chia kế hoạch tuần tới thành hai nhóm Video và Website (bỏ nhóm rỗng); brand là một cột, xếp theo thứ tự brand. */
 function groupPlan(items) {
-  const order = [...BRANDS.map((b) => b.value), ''];
-  const byBrand = new Map(order.map((b) => [b, []]));
-  for (const item of items) byBrand.get(brandInfo(item.brand) ? item.brand : '').push(item);
-  return order
-    .map((value) => {
-      const rows = byBrand.get(value);
-      const info = brandInfo(value);
-      const sections = [
-        { label: 'Video', rows: rows.filter((r) => !isWebTask(r.title)) },
-        { label: 'Website', rows: rows.filter((r) => isWebTask(r.title)) },
-      ].filter((s) => s.rows.length);
-      return { brand: info?.value ?? '', name: info?.label ?? info?.value ?? 'Chưa gắn brand', badge: info?.badge ?? 'badge-gray', sections };
-    })
-    .filter((g) => g.sections.length);
+  const rank = (row) => {
+    const i = BRANDS.findIndex((b) => b.value === row.brand);
+    return i === -1 ? BRANDS.length : i;
+  };
+  const sorted = [...items].sort((a, b) => rank(a) - rank(b)); // sort ổn định: giữ thứ tự cũ trong cùng brand
+  return [
+    { label: 'Video', rows: sorted.filter((r) => !isWebTask(r.title)) },
+    { label: 'Website', rows: sorted.filter((r) => isWebTask(r.title)) },
+  ].filter((s) => s.rows.length);
 }
 
 /** Dữ liệu đã định dạng sẵn cho view. */
