@@ -32,6 +32,12 @@ export const TABS = [
   { value: 'web', label: 'Up website', icon: 'web', kind: 'web', prefix: 'Up website: ' },
 ];
 export const parseTab = (value) => TABS.find((t) => t.value && t.value === value) ?? TABS[0];
+
+// Thứ tự hiện trong một ngày: Đăng → Quay/Dựng/Kịch bản → việc khác → Up website.
+// Cùng nhóm thì giữ nguyên thứ tự cũ (theo giờ, độ ưu tiên) vì Array.prototype.sort ổn định.
+const KIND_RANK = { post: 0, shoot: 1, edit: 1, script: 1, other: 2, web: 3 };
+const kindRank = (task) => KIND_RANK[taskKindKey(task)] ?? KIND_RANK.other;
+export const sortByKind = (list) => [...list].sort((a, b) => kindRank(a) - kindRank(b));
 const byKind = (kind) => (kind ? (list) => list.filter((t) => taskKindKey(t) === kind) : (list) => list);
 
 /**
@@ -98,12 +104,12 @@ export async function getDay({ date, assigneeId, brand = '', kind = '', perPerso
     date === today ? tasksRepo.listOverdue({ beforeDate: today, assigneeId, brand }).then(merge) : [],
   ]);
 
-  const items = tasks.map((t) => ({ ...t, ...timing(t, today, now) }));
+  const items = sortByKind(tasks).map((t) => ({ ...t, ...timing(t, today, now) }));
   const count = (fn) => items.filter(fn).length;
   const done = count((t) => t.status === 'done');
   return {
     tasks: items,
-    overdue: overdue.map((t) => ({ ...t, isLate: true })),
+    overdue: sortByKind(overdue).map((t) => ({ ...t, isLate: true })),
     summary: {
       total: items.length,
       done,
@@ -153,7 +159,7 @@ export async function getWeekSheet({ date }) {
     days,
     people: [...people.values()]
       .sort((a, b) => a.name.localeCompare(b.name, 'vi'))
-      .map(({ byDate, ...p }) => ({ ...p, days: days.filter((d) => byDate.has(d)).map((d) => ({ date: d, tasks: byDate.get(d) })) })),
+      .map(({ byDate, ...p }) => ({ ...p, days: days.filter((d) => byDate.has(d)).map((d) => ({ date: d, tasks: sortByKind(byDate.get(d)) })) })),
     prev: addDays(date, -7),
     next: addDays(date, 7),
   };
@@ -172,7 +178,7 @@ export async function getWeek({ date, assigneeId, brand = '', kind = '', onePerC
 
   return {
     days: days.map((day) => {
-      const dayTasks = list.filter((t) => t.date === day);
+      const dayTasks = sortByKind(list.filter((t) => t.date === day));
       const unfinished = dayTasks.filter((t) => t.status !== 'done').length;
       return {
         date: day,
