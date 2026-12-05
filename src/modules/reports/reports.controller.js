@@ -62,6 +62,27 @@ function presentAds(ads, prevAds) {
 
 const withBadge = (row) => ({ ...row, badge: brandInfo(row.brand)?.badge ?? 'badge-gray' });
 
+// Việc Up website (tên bắt đầu "Up website…") tách riêng khỏi việc video/nội dung.
+const isWebTask = (title) => /^[^\p{L}]*(up\s+)?web(site)?\b/iu.test(String(title || ''));
+
+/** Chia kế hoạch tuần tới theo brand, trong mỗi brand tách Video và Website (bỏ nhóm rỗng). */
+function groupPlan(items) {
+  const order = [...BRANDS.map((b) => b.value), ''];
+  const byBrand = new Map(order.map((b) => [b, []]));
+  for (const item of items) byBrand.get(brandInfo(item.brand) ? item.brand : '').push(item);
+  return order
+    .map((value) => {
+      const rows = byBrand.get(value);
+      const info = brandInfo(value);
+      const sections = [
+        { label: 'Video', rows: rows.filter((r) => !isWebTask(r.title)) },
+        { label: 'Website', rows: rows.filter((r) => isWebTask(r.title)) },
+      ].filter((s) => s.rows.length);
+      return { brand: info?.value ?? '', name: info?.label ?? info?.value ?? 'Chưa gắn brand', badge: info?.badge ?? 'badge-gray', sections };
+    })
+    .filter((g) => g.sections.length);
+}
+
 /** Dữ liệu đã định dạng sẵn cho view. */
 function present(report) {
   const { content, prevContent, customers, prevCustomers } = report;
@@ -93,6 +114,7 @@ function present(report) {
     // Kế hoạch tuần tới
     nextLabel: weekLabel(report.nextWeek.from, report.nextWeek.to),
     planItems: report.planItems.map(withBadge),
+    planGroups: groupPlan(report.planItems.map(withBadge)),
     nextPosts: report.nextContent.posts.map(withBadge),
     nextShoots: report.nextContent.shoots.map(withBadge),
     // Kết quả kế hoạch đã đề ra tuần trước

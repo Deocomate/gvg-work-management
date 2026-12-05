@@ -165,44 +165,35 @@
   </div>
   {{#if planFromCalendar}}<p class="mb-3 text-xs text-ink-faint">Lấy từ Lịch làm việc tuần tới. Bấm "Sửa kế hoạch" để thêm mục tiêu, bớt việc rồi lưu.</p>{{/if}}
   {{#if planItems.length}}
-    <div class="table-wrap">
-      <table class="table">
-        <thead><tr><th>Việc cần làm</th><th>Mục tiêu</th><th>Phụ trách</th><th>Brand</th><th>Hạn</th></tr></thead>
-        <tbody>
-          {{#each planItems}}
-            <tr>
-              <td class="min-w-48 font-medium text-ink">{{title}}</td>
-              <td class="min-w-32 text-ink-soft">{{target}}</td>
-              <td class="whitespace-nowrap">{{owner_name}}</td>
-              <td>{{#if brand}}<span class="{{badge}}">{{brand}}</span>{{/if}}</td>
-              <td class="whitespace-nowrap tabular-nums">{{#if due_date}}{{formatDay due_date}}{{/if}}</td>
-            </tr>
-          {{/each}}
-        </tbody>
-      </table>
-    </div>
+    {{!-- Chia theo brand; trong mỗi brand tách Video và Website --}}
+    {{#each planGroups}}
+      <div class="{{#unless @first}}mt-6{{/unless}}">
+        <h3 class="mb-2 flex items-center gap-2 text-base font-semibold text-ink"><span class="{{badge}}">{{name}}</span></h3>
+        {{#each sections}}
+          <p class="mb-1 mt-3 text-xs font-medium uppercase tracking-wide text-ink-faint">{{label}} ({{rows.length}})</p>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Việc cần làm</th><th>Mục tiêu</th><th>Phụ trách</th><th>Hạn</th></tr></thead>
+              <tbody>
+                {{#each rows}}
+                  <tr>
+                    <td class="min-w-48 font-medium text-ink">{{title}}</td>
+                    <td class="min-w-32 text-ink-soft">{{target}}</td>
+                    <td class="whitespace-nowrap">{{owner_name}}</td>
+                    <td class="whitespace-nowrap tabular-nums">{{#if due_date}}{{formatDay due_date}}{{/if}}</td>
+                  </tr>
+                {{/each}}
+              </tbody>
+            </table>
+          </div>
+        {{/each}}
+      </div>
+    {{/each}}
   {{else}}
     <p class="text-sm text-ink-faint">Chưa có kế hoạch. <a href="/reports/edit?date={{from}}#plan" class="underline" data-export-skip>Lập kế hoạch</a></p>
   {{/if}}
   {{#if notes.next_plan}}<p class="mt-3 whitespace-pre-line text-sm text-ink-soft">{{notes.next_plan}}</p>{{/if}}
 
-  {{#if (or nextShoots.length nextPosts.length)}}
-    <h3 class="mt-5 mb-2 text-sm font-medium text-ink-soft">Video đã lên lịch ở mục Nội dung</h3>
-    <div class="grid gap-4 md:grid-cols-2">
-      <div>
-        <p class="mb-1 text-xs text-ink-faint">Quay ({{nextShoots.length}})</p>
-        <ul class="space-y-1 text-sm">
-          {{#each nextShoots}}<li class="flex flex-wrap items-center gap-2"><span class="w-20 tabular-nums text-ink-faint">{{formatDay shoot_date}}</span>{{#if brand}}<span class="{{badge}}">{{brand}}</span>{{/if}}<span class="text-ink">{{title}}</span>{{#if owner}}<span class="text-xs text-ink-faint">· {{owner}}</span>{{/if}}</li>{{else}}<li class="text-ink-faint">Chưa có lịch quay</li>{{/each}}
-        </ul>
-      </div>
-      <div>
-        <p class="mb-1 text-xs text-ink-faint">Đăng ({{nextPosts.length}})</p>
-        <ul class="space-y-1 text-sm">
-          {{#each nextPosts}}<li class="flex flex-wrap items-center gap-2"><span class="w-20 tabular-nums text-ink-faint">{{formatDay post_date}}</span>{{#if brand}}<span class="{{badge}}">{{brand}}</span>{{/if}}<span class="text-ink">{{title}}</span>{{#if owner}}<span class="text-xs text-ink-faint">· {{owner}}</span>{{/if}}</li>{{else}}<li class="text-ink-faint">Chưa có lịch đăng</li>{{/each}}
-        </ul>
-      </div>
-    </div>
-  {{/if}}
 </section>
 
 </div>
